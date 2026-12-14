@@ -69,13 +69,12 @@ input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var
   <button class="primary" id="mic">🎙️ Dilo ya</button>
   <label class="soft" for="text">O escríbelo. Ejemplo: gané 50 mil y gasté 12 mil en almuerzo</label>
   <textarea id="text"></textarea>
-  <button id="go">Cuadrar</button>
   <p class="soft" id="msg" role="status"></p>
 </section>
 <section class="card" id="confirm" hidden>
   <h2>¿Así fue?</h2>
   <div id="items" style="display:flex;flex-direction:column;gap:10px"></div>
-  <div class="row"><button class="primary" id="save">Sí, guardar</button><button id="cancel">Corregir texto</button></div>
+  <div class="row"><button class="primary" id="save">Cuadrar</button><button id="cancel">Corregir texto</button></div>
 </section>
 </section>
 <section class="view" id="v-cuentas" hidden>
@@ -169,7 +168,8 @@ const CATS=[['Comida',/almuerzo|desayuno|comida|cena|onces|empanada|gaseosa|tint
 const cat=d=>(CATS.find(c=>c[1].test(d.toLowerCase()))||['Otros'])[0];
 const tr=(cells,tag='td')=>{const r=document.createElement('tr');cells.forEach(c=>{const e=document.createElement(tag);e.textContent=c;r.append(e)});return r};
 const li=(text,val,cls)=>{const l=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b');d.textContent=text;b.textContent=val;if(cls)b.className=cls;l.append(d,b);return l};
-const short=f=>f.slice(8)+'/'+f.slice(5,7);
+const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const short=f=>f.slice(8)+' '+MESES[+f.slice(5,7)-1];
 const sum=(l,t)=>l.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
 const monthData=()=>data.filter(x=>x.date.startsWith($('mes').value)).sort((a,b)=>b.date.localeCompare(a.date));
 const empty=t=>{const l=document.createElement('li');l.className='soft';l.textContent=t;return l};
@@ -196,7 +196,7 @@ function edRow(x){
   $('edItems').append(el);
 }
 function edit(f){
-  if(!f)return;editing=f;$('edTitle').textContent='Día '+short(f)+'/'+f.slice(0,4);
+  if(!f)return;editing=f;$('edTitle').textContent='Día '+short(f)+' '+f.slice(0,4);
   $('edItems').replaceChildren();
   const l=data.filter(x=>x.date===f);(l.length?l:[{type:'out'}]).forEach(edRow);
   $('editor').hidden=false;$('editor').scrollIntoView({behavior:'smooth'});
@@ -220,7 +220,7 @@ function newDay(){
 }
 setInterval(newDay,10000);document.addEventListener('visibilitychange',newDay);
 
-function review(){
+function review(scroll=true){
   const list=parse($('text').value);
   if(!list.length){$('msg').textContent='No encontré cifras. Escribe el valor en números, por ejemplo: gasté 8 mil en bus.';return}
   $('msg').textContent='';
@@ -229,11 +229,11 @@ function review(){
     el.innerHTML=`<select id="t${i}" aria-label="Tipo"><option value="in">Gané</option><option value="out">Gasté</option></select><input id="a${i}" type="number" inputmode="numeric" min="0" aria-label="Valor"><input id="d${i}" class="wide" placeholder="¿En qué? (opcional)" aria-label="Detalle"><input type="date" class="wide" aria-label="Fecha">`;
     el.querySelector('select').value=x.type;el.querySelector('[type=number]').value=x.amount;el.querySelector('.wide').value=x.desc;el.querySelector('[type=date]').value=x.date;
     return el}));
-  $('confirm').hidden=false;$('confirm').scrollIntoView({behavior:'smooth'});
+  $('confirm').hidden=false;if(scroll)$('confirm').scrollIntoView({behavior:'smooth'});
 }
-$('go').onclick=review;
 $('cancel').onclick=()=>{$('confirm').hidden=true;$('text').focus()};
-$('text').oninput=()=>{$('confirm').hidden=true};
+let wait;
+$('text').oninput=()=>{clearTimeout(wait);$('confirm').hidden=true;$('msg').textContent='';if($('text').value.trim())wait=setTimeout(()=>review(false),900)};
 $('save').onclick=()=>{
   [...$('items').children].forEach(el=>{const amount=Math.round(+el.querySelector('[type=number]').value);
     if(amount>0)data.push({date:el.querySelector('[type=date]').value||day(),type:el.querySelector('select').value,amount,desc:el.querySelector('.wide').value.trim()})});
